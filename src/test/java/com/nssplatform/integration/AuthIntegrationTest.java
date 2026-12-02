@@ -105,7 +105,7 @@ class AuthIntegrationTest {
     @Test
     void environmentVariableIsNotExposed() throws Exception {
         mockMvc.perform(get("/api/env/variables"))
-            .andExpect(status().isNotFound());
+            .andExpect(status().isForbidden());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.nssplatform.auth.security;
 
+import com.nssplatform.auth.entity.User;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SecurityException;
@@ -9,7 +10,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Objects;
 
 @Slf4j
 @Component
@@ -22,20 +25,22 @@ public class JwtTokenProvider {
     private long jwtExpirationMs;
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes());
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     @PostConstruct
     public void init() {
-        if (jwtSecret.length() < 32) {
+        if (jwtSecret.isBlank() || jwtSecret.length() < 32) {
             throw new SecurityException("JWT secret must be at least 32 characters long");
         }
     }
 
-    public String generateToken(String email, String role) {
+    public String generateToken(User user) {
         return Jwts.builder()
-            .subject(email)
-            .claim("role", role)
+            .subject(user.getEmail())
+            .claim("role", user.getRole().name())
+            .claim("uid", user.getId())
+            .claim("session", Objects.toString(user.getSessionVersion(), ""))
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
             .signWith(getSigningKey())
@@ -50,6 +55,12 @@ public class JwtTokenProvider {
         return parseClaims(token).get("role", String.class);
     }
 
+    public boolean matchesCurrentAccount(Claims claims, User user) {
+        return user.getId().equals(claims.get("uid", Long.class))
+            && user.getRole().name().equals(claims.get("role", String.class))
+            && Objects.toString(user.getSessionVersion(), "").equals(claims.get("session", String.class));
+    }
+
     public boolean validateToken(String token) {
         try {
             parseClaims(token);
@@ -62,7 +73,7 @@ public class JwtTokenProvider {
         return false;
     }
 
-    private Claims parseClaims(String token) {
+    Claims parseClaims(String token) {
         return Jwts.parser()
             .verifyWith(getSigningKey())
             .build()

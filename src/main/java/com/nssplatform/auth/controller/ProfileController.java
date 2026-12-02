@@ -4,6 +4,7 @@ import com.nssplatform.auth.dto.AuthResponse;
 import com.nssplatform.auth.dto.UpdateProfileRequest;
 import com.nssplatform.auth.service.AuthService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,7 +20,8 @@ public class ProfileController {
     @PutMapping
     public ResponseEntity<AuthResponse> updateProfile(
             @AuthenticationPrincipal String email,
-            @Valid @RequestBody UpdateProfileRequest request) {
-        return ResponseEntity.ok(authService.updateProfile(email, request));
+            @Valid @RequestBody UpdateProfileRequest request,
+            HttpServletResponse response) {
+        return ResponseEntity.ok(authService.updateProfile(email, request, response));
     }
 }

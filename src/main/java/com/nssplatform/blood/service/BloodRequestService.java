@@ -11,6 +11,7 @@ import com.nssplatform.blood.repository.BloodRequestRepository;
 import com.nssplatform.blood.repository.DonorInterestRepository;
 import com.nssplatform.shared.exception.ResourceNotFoundException;
 import com.nssplatform.shared.exception.UnauthorizedException;
+import com.nssplatform.shared.exception.ConflictException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -97,7 +98,10 @@ public class BloodRequestService {
 
     @Transactional
     public void registerInterest(Long requestId, DonorInterestForm form) {
-        BloodRequest req = find(requestId);
+        BloodRequest req = findForUpdate(requestId);
+        if (req.getStatus() != BloodRequest.Status.OPEN) {
+            throw new ConflictException("Blood request is no longer open");
+        }
         DonorInterest interest = DonorInterest.builder()
             .bloodRequest(req)
             .name(form.getName().trim())
@@ -111,9 +115,14 @@ public class BloodRequestService {
 
     @Transactional
     public void fulfill(Long id) {
-        BloodRequest req = find(id);
+        BloodRequest req = findForUpdate(id);
         req.setStatus(BloodRequest.Status.FULFILLED);
         log.info("Blood request fulfilled: id={}", id);
+    }
+
+    private BloodRequest findForUpdate(Long id) {
+        return requestRepo.findByIdForUpdate(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Blood request not found: " + id));
     }
 
     private BloodRequest find(Long id) {
