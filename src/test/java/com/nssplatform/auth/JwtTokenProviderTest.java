@@ -1,5 +1,6 @@
 package com.nssplatform.auth;
 
+import com.nssplatform.auth.entity.User;
 import com.nssplatform.auth.security.JwtTokenProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,20 +21,20 @@ class JwtTokenProviderTest {
 
     @Test
     void generateAndValidateToken() {
-        String token = provider.generateToken("test@nss.in", "ROLE_USER");
+        String token = provider.generateToken(User.builder().id(1L).email("test@nss.in").role(User.Role.ROLE_USER).build());
         assertThat(token).isNotBlank();
         assertThat(provider.validateToken(token)).isTrue();
     }
 
     @Test
     void extractEmailFromToken() {
-        String token = provider.generateToken("user@test.com", "ROLE_USER");
+        String token = provider.generateToken(User.builder().id(1L).email("user@test.com").role(User.Role.ROLE_USER).build());
         assertThat(provider.getEmailFromToken(token)).isEqualTo("user@test.com");
     }
 
     @Test
     void extractRoleFromToken() {
-        String token = provider.generateToken("admin@test.com", "ROLE_ADMIN");
+        String token = provider.generateToken(User.builder().id(1L).email("admin@test.com").role(User.Role.ROLE_ADMIN).build());
         assertThat(provider.getRoleFromToken(token)).isEqualTo("ROLE_ADMIN");
     }
 
@@ -49,7 +50,7 @@ class JwtTokenProviderTest {
 
     @Test
     void tamperedTokenReturnsFalse() {
-        String token = provider.generateToken("user@test.com", "ROLE_USER");
+        String token = provider.generateToken(User.builder().id(1L).email("user@test.com").role(User.Role.ROLE_USER).build());
         String tampered = token.substring(0, token.length() - 5) + "xxxxx";
         assertThat(provider.validateToken(tampered)).isFalse();
     }

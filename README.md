@@ -16,7 +16,7 @@
 ## Architecture Highlights
 
 - **Backend-first design** — layered architecture (Controller → Service → Repository) with Spring Boot 3.2
-- **JWT auth via HttpOnly cookies** — CSRF-safe, XSS-resistant authentication with BCrypt(12) password hashing
+- **JWT auth via HttpOnly cookies** — HttpOnly session cookies with BCrypt(12) password hashing
 - **Flyway migrations** — version-controlled DB schema evolution across DEV/PROD
 - **Analytics via raw SQL** — aggregated dashboards using Spring Data JPA `@Query` with CTEs and window functions
 - **Containerized** — single Docker image serving both SPA (via React build) and REST API on port 8080
@@ -103,6 +103,10 @@ railway init          # or connect GitHub repo via dashboard
 | `CORS_ORIGINS`           | `https://<your-app>.up.railway.app`                         |
 
 > **PORT** is injected by Railway automatically — do not set it.
+
+Production requires all three database variables and `JWT_SECRET` to be configured externally.
+Rotate any previously committed database credentials at the provider before deploying and review recent access logs.
+Rotate the JWT key if the old fallback was used. Existing sessions issued before this release require users to sign in again.
 
 ### 4. Deploy
 ```bash

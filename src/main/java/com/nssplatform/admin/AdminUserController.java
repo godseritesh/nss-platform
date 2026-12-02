@@ -20,8 +20,14 @@ public class AdminUserController {
     private final UserRepository userRepository;
 
     @GetMapping
-    public ResponseEntity<Page<User>> listUsers(Pageable pageable) {
-        return ResponseEntity.ok(userRepository.findAll(pageable));
+    public ResponseEntity<Page<AdminUserResponse>> listUsers(Pageable pageable) {
+        return ResponseEntity.ok(userRepository.findAll(pageable).map(AdminUserResponse::from));
+    }
+
+    public record AdminUserResponse(Long id, String name, String email, User.Role role) {
+        private static AdminUserResponse from(User user) {
+            return new AdminUserResponse(user.getId(), user.getName(), user.getEmail(), user.getRole());
+        }
     }
 
     @DeleteMapping("/{id}")

@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -61,7 +62,7 @@ public class AuthService {
             .build();
         userRepository.save(user);
 
-        String token = tokenProvider.generateToken(user.getEmail(), user.getRole().name());
+        String token = tokenProvider.generateToken(user);
         setAuthCookie(response, token);
         log.info("New user registered: id={}", user.getId());
 
@@ -102,7 +103,7 @@ public class AuthService {
         user.setLockoutTime(null);
         userRepository.save(user);
 
-        String token = tokenProvider.generateToken(user.getEmail(), user.getRole().name());
+        String token = tokenProvider.generateToken(user);
         setAuthCookie(response, token);
         log.info("User logged in: id={}", user.getId());
 
@@ -125,7 +126,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse updateProfile(String email, UpdateProfileRequest request) {
+    public AuthResponse updateProfile(String email, UpdateProfileRequest request, HttpServletResponse response) {
         User user = userRepository.findByEmail(email)
             .orElseThrow(() -> new UnauthorizedException("User not found"));
 
@@ -139,9 +140,15 @@ public class AuthService {
                 throw new UnauthorizedException("Current password is incorrect");
             }
             user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+            user.setSessionVersion(UUID.randomUUID());
+            user.setResetToken(null);
+            user.setResetTokenExpiry(null);
         }
 
         userRepository.save(user);
+        if (request.getNewPassword() != null) {
+            setAuthCookie(response, tokenProvider.generateToken(user));
+        }
         log.info("Profile updated for user: id={}", user.getId());
         return buildResponse(user, "Profile updated");
     }
@@ -172,6 +179,7 @@ public class AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setSessionVersion(UUID.randomUUID());
         user.setResetToken(null);
         user.setResetTokenExpiry(null);
         user.setFailedAttempts(0);

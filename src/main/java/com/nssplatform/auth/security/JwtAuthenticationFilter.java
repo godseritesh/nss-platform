@@ -1,5 +1,6 @@
 package com.nssplatform.auth.security;
 
+import com.nssplatform.auth.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -24,6 +25,7 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -32,16 +34,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         try {
             String jwt = resolveToken(request);
-            if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
-                String email = tokenProvider.getEmailFromToken(jwt);
-                String role = tokenProvider.getRoleFromToken(jwt);
-                var auth = new UsernamePasswordAuthenticationToken(
-                    email,
-                    null,
-                    List.of(new SimpleGrantedAuthority(role))
-                );
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+            if (StringUtils.hasText(jwt)) {
+                var claims = tokenProvider.parseClaims(jwt);
+                userRepository.findByEmail(claims.getSubject())
+                    .filter(user -> tokenProvider.matchesCurrentAccount(claims, user))
+                    .ifPresent(user -> {
+                        var auth = new UsernamePasswordAuthenticationToken(
+                            user.getEmail(), null,
+                            List.of(new SimpleGrantedAuthority(user.getRole().name()))
+                        );
+                        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    });
             }
         } catch (Exception ex) {
             log.warn("Invalid JWT token: {}", ex.getMessage());

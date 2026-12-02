@@ -3,10 +3,13 @@ package com.nssplatform.auth.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users", indexes = {
     @Index(name = "idx_users_email", columnList = "email")
 })
@@ -47,6 +50,9 @@ public class User {
 
     @Column(name = "reset_token_expiry")
     private LocalDateTime resetTokenExpiry;
+
+    @Column(name = "session_version")
+    private UUID sessionVersion;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
