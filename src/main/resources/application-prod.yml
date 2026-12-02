@@ -26,7 +26,6 @@ spring:
       hibernate:
         format_sql: ${FORMAT_SQL:false}
 
-
 app:
   email:
     from: nss@viit.ac.in
